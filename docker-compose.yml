@@ -36,3 +36,14 @@ services:
       additional_contexts:
         ghcr.io/msys2/msys2-docker-build-base: "service:build-base"
     image: ghcr.io/msys2/msys2-docker-devcontainer:latest
+  nicotine-build:
+    build:
+      context: ./nicotine-build
+      additional_contexts:
+        msys2: "service:msys2"
+        nicotine-plus: ../nicotine-plus
+    image: nicotine-plus-windows-build:latest
+    volumes:
+      - type: bind
+        source: ../nicotine-plus
+        target: /work/nicotine-plus
