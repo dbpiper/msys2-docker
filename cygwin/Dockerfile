@@ -11,7 +11,7 @@ FROM debian:trixie
 
 # Install runtime deps
 RUN apt update \
-    && apt install -y --no-install-recommends xvfb wine64 xauth ca-certificates \
+    && apt install -y --no-install-recommends wine64 ca-certificates \
     && apt remove -y wine64 libwine \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /wine /
@@ -22,14 +22,22 @@ RUN ldconfig
 ENV TZ=UTC
 ENV WINEDLLOVERRIDES="mshtml=d;mscoree=d"
 
+# Give Wine's Wayland probe a private runtime directory.
+ENV XDG_RUNTIME_DIR=/run/user/0
+RUN install -d -m 0700 "$XDG_RUNTIME_DIR"
+
 # Initialize Wine
 RUN WINEDEBUG=-all wineboot --init && wineserver --wait
+
+# Allow the quiet installer and other Windows programs to run headlessly.
+RUN WINEDEBUG=-all wine reg add 'HKCU\Software\Wine\Drivers' /v Graphics /t REG_SZ /d wayland,x11,null /f \
+    && wineserver --wait
 
 # Copy Cygwin setup into Wine's filesystem
 COPY --from=build /tmp/cygwin/setup-x86_64.exe /tmp/setup-x86_64.exe
 
 # Install Cygwin via Wine
-RUN WINEDEBUG=-all xvfb-run -a wine /tmp/setup-x86_64.exe \
+RUN WINEDEBUG=-all wine /tmp/setup-x86_64.exe \
     --quiet-mode \
     --no-shortcuts \
     --no-startmenu \
